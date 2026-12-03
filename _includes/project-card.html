@@ -1,5 +1,5 @@
 {% assign p = include.p %}
-<article class="card reveal">
+<article class="card reveal{% if p.page %} has-page{% endif %}">
   <div class="panel {{ p.panel }}">
     <span class="label">{{ p.status }}</span>
     <p class="big">{{ p.big | join: '<br>' }}</p>
@@ -7,9 +7,15 @@
   </div>
   <div class="body">
     <p class="meta"><b>Project</b> · {{ p.kind }}</p>
-    {% if p.url %}<h3><a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.title }} ↗</a></h3>{% else %}<h3>{{ p.title }}</h3>{% endif %}
+    {% if p.page %}<h3><a class="stretch" href="{{ p.page | relative_url }}">{{ p.title }}</a></h3>{% else %}<h3>{{ p.title }}</h3>{% endif %}
     <p>{{ p.description }}</p>
     {% if p.stats %}<div class="stats">{% for s in p.stats %}<div class="stat"><b>{{ s.value }}</b><span>{{ s.label }}</span></div>{% endfor %}</div>{% endif %}
-    <p class="stack">{{ p.stack }}</p>
+    <div class="card-foot">
+      <p class="stack">{{ p.stack }}</p>
+      <span class="card-actions">
+        {% if p.repo %}<a class="chip" href="{{ p.repo }}" target="_blank" rel="noopener">GitHub ↗</a>{% endif %}
+        {% if p.page %}<span class="chip chip-dark">View project →</span>{% endif %}
+      </span>
+    </div>
   </div>
 </article>

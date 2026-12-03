@@ -1,6 +1,8 @@
 # Projects, newest first. The home page shows the first 3; /projects/ shows all.
 # panel: dark | silver | graphite
 # big: the large words on the left panel, one item per line
+# page: (optional) project page on this site — the whole card links there
+# repo: (optional) GitHub link, shown as a small button inside the card
 
 - title: Shot Replay
   kind: Personal
@@ -17,7 +19,8 @@
   panel: silver
   big: [Data, platform]
   area: Data engineering
-  url: https://github.com/thatyuto/Modern-E-commerce-Data-Platform
+  page: /projects/data-platform/
+  repo: https://github.com/thatyuto/Modern-E-commerce-Data-Platform
   description: "A batch data platform on the public Olist dataset (9 tables, ~1.55M rows): exploratory SQL rebuilt as tested dbt models on BigQuery, scheduled daily with Airflow."
   stats:
     - value: "23"
