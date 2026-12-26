@@ -51,12 +51,8 @@ description: "Segmenting skin lesions and thin retinal vessels with a U-Net, com
 .learn li{margin:8px 0}
 .limits{margin:14px 0 0;padding-left:18px;color:var(--muted);font-size:.92rem;max-width:76ch}
 .limits li{margin:6px 0}
-.talk{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 20px}
-.talk summary{cursor:pointer;font-weight:600;font-size:.92rem}
-.talk-list{margin:10px 0 2px;padding-left:22px;font-size:.95rem;line-height:1.65}
-.talk-list li{margin:6px 0;padding-left:4px}
-.talk-list li::marker{font-weight:700;color:#c27c00}
-.talk-list b{font-weight:650}
+.overview{margin-top:18px;max-width:72ch}
+.overview p{margin:0 0 12px;line-height:1.7}
 @media (max-width:860px){.kpis{grid-template-columns:repeat(3,1fr)}.steps{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.kpis{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr}.bar-row{grid-template-columns:1fr}.trap{grid-template-columns:1fr}}
 </style>
@@ -90,7 +86,7 @@ description: "Segmenting skin lesions and thin retinal vessels with a U-Net, com
 
   <section>
     <h2>2 · How I approached it</h2>
-    <p class="sec-sub">Five steps, from data to weak supervision. The numbers match the talk track below.</p>
+    <p class="sec-sub">Five steps, from data preparation to weak supervision.</p>
     <div class="steps">
       <div class="step"><h4>Data and splits</h4><p>PH2: 140 / 30 / 30 images at 256×256. DRIVE: only 20 labelled images, split 14 / 3 / 3 at 512×512 so thin vessels survive the resize.</p></div>
       <div class="step"><h4>Baseline</h4><p>A 4-stage encoder-decoder without skip connections. Fine on lesions, but it lost most vessels.</p></div>
@@ -98,17 +94,10 @@ description: "Segmenting skin lesions and thin retinal vessels with a U-Net, com
       <div class="step"><h4>Loss ablation</h4><p>BCE vs. focal loss (γ = 2) vs. weighted BCE (w = 8 on DRIVE, 2 on PH2) for the class imbalance.</p></div>
       <div class="step"><h4>Point clicks</h4><p>Simulated positive and negative clicks, a partial BCE loss on clicked pixels only, and 1 + 1 up to 50 + 50 clicks per image.</p></div>
     </div>
-    <details class="talk" open>
-      <summary>Talk track</summary>
-      <ol class="talk-list">
-        <li><b>Situation.</b> This was a medical image segmentation project, so the model has to label every pixel. PH2 has skin lesions, which are one big area. DRIVE has retina images, where the vessels are only a few pixels wide, so almost the whole image is background.</li>
-        <li><b>Task.</b> I had two goals. First, build a model that works on both datasets and find out which choices really matter. Second, see if I could train the same model with only a few clicks per image instead of full masks, because full masks are very expensive to draw.</li>
-        <li><b>Architecture.</b> I started with a simple encoder-decoder. It worked on the lesions, but on the vessels the Dice was only 0.42, because every pooling step throws away fine detail. So I switched to a U-Net, whose skip connections keep that detail.</li>
-        <li><b>Imbalance.</b> Vessels are less than 10% of the pixels, so predicting "background" everywhere already gives 92% accuracy but a Dice of zero. I judged the models by Dice, IoU and sensitivity, and tried a weighted BCE and a focal loss.</li>
-        <li><b>Clicks.</b> I simulated clicks from the real masks, wrote a loss that only learns from the clicked pixels, kept everything else the same, and tested from 1 + 1 to 50 + 50 clicks.</li>
-        <li><b>Result.</b> The U-Net almost doubled the vessel Dice, from 0.42 to 0.80. Weighted BCE found more vessels but made them too thick, so the architecture mattered more than the loss. And with 25 + 25 clicks, less than 0.08% of the pixels, I reached 0.881 Dice, the same as full masks.</li>
-      </ol>
-    </details>
+    <div class="overview">
+      <p>The two datasets pull in opposite directions. Lesions are large and easy to see, while retinal vessels are thin enough to disappear after a single pooling step. I therefore started from a plain encoder-decoder as a baseline, then moved to a U-Net and measured how much its skip connections help on each dataset.</p>
+      <p>Because vessels cover less than 10% of a DRIVE image, I also tested whether the loss function could make up for the imbalance. Finally, I asked a more practical question: how much annotation does a good model really need? I simulated positive and negative clicks from the ground-truth masks, trained with a loss computed only on the clicked pixels, and varied the number of clicks from 1 + 1 to 50 + 50 per image while keeping every other setting fixed.</p>
+    </div>
   </section>
 
   <section>
