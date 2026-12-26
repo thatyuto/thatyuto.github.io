@@ -13,6 +13,23 @@
   description: "Give it a half of football video and it returns a timeline of shots; click a time and the video jumps to two seconds before the shot. A fine-tuned ResNet18 over 4-second, 8-frame windows, trained on SoccerNet and evaluated at the event level (precision and recall within 2 seconds). The last step tests it on my own sideline footage."
   stack: "2026 · PyTorch · ResNet18 · SoccerNet · Event detection"
 
+- title: Medical Image Segmentation
+  kind: Academic
+  status: DTU Project
+  panel: graphite
+  big: [Image, segmentation]
+  area: Computer vision
+  page: /projects/segmentation/
+  description: "U-Net segmentation of skin lesions (PH2) and thin retinal vessels (DRIVE), a loss ablation for class imbalance, and weak supervision that matches full masks with only 25 + 25 point clicks per image."
+  stats:
+    - value: "0.42 → 0.80"
+      label: vessel Dice, encoder-decoder to U-Net
+    - value: "0.881"
+      label: Dice with 25 + 25 clicks (full masks 0.880)
+    - value: "< 0.08%"
+      label: of pixels labelled with clicks
+  stack: "2026 · PyTorch · U-Net · Focal / weighted BCE · Weak supervision"
+
 - title: Modern E-commerce Data Platform
   kind: Personal
   status: Working pipeline

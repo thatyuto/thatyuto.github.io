@@ -1,0 +1,207 @@
+---
+layout: default
+title: Medical Image Segmentation
+description: "Segmenting skin lesions and thin retinal vessels with a U-Net, comparing losses for class imbalance, and matching full-mask quality with only 25 + 25 point clicks per image."
+---
+<style>
+.pp{padding:40px 0 72px}
+.pp .back{font-size:.88rem}
+.pp-head{margin:18px 0 26px}
+.pp-head .meta{margin-bottom:8px}
+.pp-head h1{font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.1;letter-spacing:-.035em;margin:0 0 10px}
+.pp-head .lead{font-size:1.02rem;max-width:68ch;margin:0 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:0 0 8px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:1.3rem;letter-spacing:-.02em;line-height:1.2}
+.kpi span{font-size:.76rem;color:var(--muted);line-height:1.35;display:block}
+.pp section{padding:40px 0;border-top:1px solid var(--line)}
+.pp h2{font-size:1.4rem}
+.pp h3{font-size:1.02rem;margin:22px 0 4px}
+.pp .sec-sub{max-width:72ch;margin-top:6px}
+.fig{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:16px;overflow-x:auto}
+.fig img{display:block;width:100%;height:auto;min-width:640px}
+.fig-note{font-size:.8rem;color:var(--muted);margin:10px 2px 0}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:16px;counter-reset:s}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 14px 12px}
+.step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:.72rem;font-weight:700;margin-bottom:8px}
+.step h4{margin:0 0 4px;font-size:.95rem}
+.step p{margin:0;font-size:.84rem;color:var(--muted);line-height:1.5}
+.trap{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px;max-width:720px}
+.trap div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.trap b{display:block;font-size:1.6rem;letter-spacing:-.02em}
+.trap span{font-size:.84rem;color:var(--muted)}
+.bench{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:16px;max-width:760px}
+.bar-row{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;margin:9px 0}
+.bar-row .lab{font-size:.86rem}
+.bar-row .lab small{display:block;color:var(--muted);font-size:.74rem}
+.bar{height:24px;border-radius:0 4px 4px 0;background:#c7c7cc;position:relative;min-width:2px}
+.bar.hi{background:var(--ink)}
+.bar.ref{background:#c27c00}
+.bar span{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);font-size:.84rem;font-weight:600;white-space:nowrap}
+.bench .delta{font-size:.86rem;color:var(--muted);margin:12px 0 0}
+.tbl-wrap{overflow-x:auto;margin-top:16px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.tbl{border-collapse:collapse;width:100%;font-size:.88rem;min-width:620px}
+.tbl th,.tbl td{padding:9px 14px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child,.tbl th:nth-child(2),.tbl td:nth-child(2){text-align:left}
+.tbl thead th{font-size:.76rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em;background:var(--soft)}
+.tbl tbody tr:last-child td{border-bottom:none}
+.tbl td.best{font-weight:700}
+.tbl tr.ref td{background:#fbf6ec}
+.learn{margin:14px 0 0;padding-left:18px;max-width:76ch}
+.learn li{margin:8px 0}
+.limits{margin:14px 0 0;padding-left:18px;color:var(--muted);font-size:.92rem;max-width:76ch}
+.limits li{margin:6px 0}
+.talk{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 20px}
+.talk summary{cursor:pointer;font-weight:600;font-size:.92rem}
+.talk-list{margin:10px 0 2px;padding-left:22px;font-size:.95rem;line-height:1.65}
+.talk-list li{margin:6px 0;padding-left:4px}
+.talk-list li::marker{font-weight:700;color:#c27c00}
+.talk-list b{font-weight:650}
+@media (max-width:860px){.kpis{grid-template-columns:repeat(3,1fr)}.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.kpis{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr}.bar-row{grid-template-columns:1fr}.trap{grid-template-columns:1fr}}
+</style>
+<main class="wrap pp">
+  <a class="back" href="{{ '/projects/' | relative_url }}">← All projects</a>
+
+  <header class="pp-head">
+    <p class="meta"><b>DTU Project</b> · Autumn 2026 · Computer vision</p>
+    <h1>Medical Image Segmentation: Thin Vessels and Point Clicks</h1>
+    <p class="lead">I trained models to label every pixel of skin lesion and retinal images. A U-Net almost doubled the score on thin blood vessels, and with only 25 + 25 clicks per image it matched the quality of full hand-drawn masks.</p>
+    <div class="kpis">
+      <div class="kpi"><b>0.42 → 0.80</b><span>vessel Dice, encoder-decoder to U-Net</span></div>
+      <div class="kpi"><b>0.881</b><span>Dice with 25 + 25 clicks per image</span></div>
+      <div class="kpi"><b>0.880</b><span>Dice with full masks</span></div>
+      <div class="kpi"><b>&lt; 0.08%</b><span>of pixels labelled with clicks</span></div>
+      <div class="kpi"><b>2</b><span>datasets: PH2 (200 images), DRIVE (20)</span></div>
+      <div class="kpi"><b>5</b><span>metrics: Dice, IoU, Acc, Sens, Spec</span></div>
+    </div>
+  </header>
+
+  <section>
+    <h2>1 · The problem</h2>
+    <p class="sec-sub">Segmentation means labelling every single pixel. I worked with two very different datasets. In <b>PH2</b>, a skin lesion is one big area, about 35% of the image. In <b>DRIVE</b>, the retinal blood vessels are only a few pixels wide and cover less than 10% of the image.</p>
+    <h3>Why accuracy is misleading here</h3>
+    <p class="sec-sub">A model that predicts "background" for every pixel of a DRIVE image finds no vessels at all, yet its accuracy looks excellent. So I judged models mainly by Dice, IoU and sensitivity, computed over all pixels of a split rather than averaged per batch.</p>
+    <div class="trap">
+      <div><b>91.6%</b><span>accuracy of an all-background prediction on DRIVE</span></div>
+      <div><b>0.00</b><span>Dice of the same prediction</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>2 · How I approached it</h2>
+    <p class="sec-sub">Five steps, from data to weak supervision. The numbers match the talk track below.</p>
+    <div class="steps">
+      <div class="step"><h4>Data and splits</h4><p>PH2: 140 / 30 / 30 images at 256×256. DRIVE: only 20 labelled images, split 14 / 3 / 3 at 512×512 so thin vessels survive the resize.</p></div>
+      <div class="step"><h4>Baseline</h4><p>A 4-stage encoder-decoder without skip connections. Fine on lesions, but it lost most vessels.</p></div>
+      <div class="step"><h4>U-Net</h4><p>4 levels, base 32 channels. Skip connections send high-resolution detail from encoder to decoder.</p></div>
+      <div class="step"><h4>Loss ablation</h4><p>BCE vs. focal loss (γ = 2) vs. weighted BCE (w = 8 on DRIVE, 2 on PH2) for the class imbalance.</p></div>
+      <div class="step"><h4>Point clicks</h4><p>Simulated positive and negative clicks, a partial BCE loss on clicked pixels only, and 1 + 1 up to 50 + 50 clicks per image.</p></div>
+    </div>
+    <details class="talk" open>
+      <summary>Talk track</summary>
+      <ol class="talk-list">
+        <li><b>Situation.</b> This was a medical image segmentation project, so the model has to label every pixel. PH2 has skin lesions, which are one big area. DRIVE has retina images, where the vessels are only a few pixels wide, so almost the whole image is background.</li>
+        <li><b>Task.</b> I had two goals. First, build a model that works on both datasets and find out which choices really matter. Second, see if I could train the same model with only a few clicks per image instead of full masks, because full masks are very expensive to draw.</li>
+        <li><b>Architecture.</b> I started with a simple encoder-decoder. It worked on the lesions, but on the vessels the Dice was only 0.42, because every pooling step throws away fine detail. So I switched to a U-Net, whose skip connections keep that detail.</li>
+        <li><b>Imbalance.</b> Vessels are less than 10% of the pixels, so predicting "background" everywhere already gives 92% accuracy but a Dice of zero. I judged the models by Dice, IoU and sensitivity, and tried a weighted BCE and a focal loss.</li>
+        <li><b>Clicks.</b> I simulated clicks from the real masks, wrote a loss that only learns from the clicked pixels, kept everything else the same, and tested from 1 + 1 to 50 + 50 clicks.</li>
+        <li><b>Result.</b> The U-Net almost doubled the vessel Dice, from 0.42 to 0.80. Weighted BCE found more vessels but made them too thick, so the architecture mattered more than the loss. And with 25 + 25 clicks, less than 0.08% of the pixels, I reached 0.881 Dice, the same as full masks.</li>
+      </ol>
+    </details>
+  </section>
+
+  <section>
+    <h2>3 · Architecture: why skip connections matter</h2>
+    <p class="sec-sub">On large lesions both models are close. On thin vessels, the encoder-decoder misses most of the structure and the U-Net recovers it.</p>
+    <div class="bench" role="img" aria-label="Test Dice on DRIVE: encoder-decoder 0.42, U-Net 0.80.">
+      <div class="bar-row"><div class="lab">Encoder-decoder<small>DRIVE, test</small></div><div><div class="bar" style="width:42.2%"><span>0.42</span></div></div></div>
+      <div class="bar-row"><div class="lab">U-Net<small>DRIVE, test</small></div><div><div class="bar hi" style="width:79.9%"><span>0.80</span></div></div></div>
+      <p class="delta"><b style="color:var(--text)">Almost double the Dice</b> on retinal vessels, with sensitivity rising from 0.33 to 0.76.</p>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Dataset</th><th>Model</th><th>Dice</th><th>IoU</th><th>Acc</th><th>Sens</th><th>Spec</th></tr></thead>
+        <tbody>
+          <tr><td>PH2</td><td>Encoder-decoder</td><td>0.8750</td><td>0.7777</td><td>0.9269</td><td class="best">0.8919</td><td>0.9410</td></tr>
+          <tr><td>PH2</td><td>U-Net</td><td class="best">0.8796</td><td class="best">0.7851</td><td class="best">0.9316</td><td>0.8715</td><td class="best">0.9558</td></tr>
+          <tr><td>DRIVE</td><td>Encoder-decoder</td><td>0.4222</td><td>0.2676</td><td>0.9185</td><td>0.3266</td><td>0.9779</td></tr>
+          <tr><td>DRIVE</td><td>U-Net</td><td class="best">0.7993</td><td class="best">0.6658</td><td class="best">0.9653</td><td class="best">0.7577</td><td class="best">0.9862</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="fig-note">Test split, BCE loss. Trained from scratch with Adam (lr = 10⁻³), no augmentation; best checkpoint chosen by validation Dice.</p>
+    <div class="fig"><img src="{{ '/assets/img/seg-drive-predictions.jpg' | relative_url }}" alt="Retinal vessel predictions on two DRIVE test images: input, ground truth, encoder-decoder, U-Net with BCE, focal and weighted BCE losses." loading="lazy"></div>
+    <p class="fig-note">DRIVE test images. From left: input, ground truth, encoder-decoder, then U-Net with BCE, focal and weighted BCE. The encoder-decoder keeps only the thickest vessels.</p>
+    <div class="fig"><img src="{{ '/assets/img/seg-ph2-predictions.jpg' | relative_url }}" alt="Skin lesion predictions on two PH2 test images with the same model and loss variants." loading="lazy"></div>
+    <p class="fig-note">PH2 test images, same columns. On large lesions every variant finds the right region.</p>
+  </section>
+
+  <section>
+    <h2>4 · Loss functions for class imbalance</h2>
+    <p class="sec-sub">Weighted BCE makes a missed foreground pixel cost more; focal loss down-weights easy pixels. On DRIVE, weighted BCE raised sensitivity from 0.76 to 0.83, but the predicted vessels became thicker, so Dice dropped. The loss mattered much less than the architecture.</p>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Dataset</th><th>Loss</th><th>Dice</th><th>IoU</th><th>Acc</th><th>Sens</th><th>Spec</th></tr></thead>
+        <tbody>
+          <tr><td>PH2</td><td>BCE</td><td>0.8796</td><td>0.7851</td><td>0.9316</td><td>0.8715</td><td class="best">0.9558</td></tr>
+          <tr><td>PH2</td><td>Focal (γ = 2, α = 0.25)</td><td class="best">0.8823</td><td class="best">0.7894</td><td class="best">0.9324</td><td>0.8844</td><td>0.9516</td></tr>
+          <tr><td>PH2</td><td>Weighted BCE (w = 2)</td><td>0.8789</td><td>0.7840</td><td>0.9288</td><td class="best">0.9011</td><td>0.9399</td></tr>
+          <tr><td>DRIVE</td><td>BCE</td><td class="best">0.7993</td><td class="best">0.6658</td><td class="best">0.9653</td><td>0.7577</td><td class="best">0.9862</td></tr>
+          <tr><td>DRIVE</td><td>Focal (γ = 2)</td><td>0.7963</td><td>0.6616</td><td>0.9645</td><td>0.7604</td><td>0.9850</td></tr>
+          <tr><td>DRIVE</td><td>Weighted BCE (w = 8)</td><td>0.7860</td><td>0.6475</td><td>0.9589</td><td class="best">0.8276</td><td>0.9721</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="fig-note">U-Net, test split. On PH2 the three losses are within 0.004 Dice of each other, which is within noise for 30 test images.</p>
+  </section>
+
+  <section>
+    <h2>5 · Training with point clicks instead of full masks</h2>
+    <p class="sec-sub">A full mask labels all 65,536 pixels of a 256×256 image. With clicks, an annotator only marks a few points inside the lesion and a few on the background, and the loss is computed on those pixels alone. Everything else (U-Net, splits, settings) stayed the same, so the comparison is fair.</p>
+    <div class="bench" role="img" aria-label="Test Dice on PH2 by number of clicks: 1+1 0.72, 5+5 0.83, 10+10 0.86, 25+25 0.88, 50+50 0.88, full masks 0.88.">
+      <div class="bar-row"><div class="lab">1 + 1 clicks</div><div><div class="bar" style="width:72.0%"><span>0.720</span></div></div></div>
+      <div class="bar-row"><div class="lab">5 + 5 clicks</div><div><div class="bar" style="width:83.5%"><span>0.835</span></div></div></div>
+      <div class="bar-row"><div class="lab">10 + 10 clicks</div><div><div class="bar" style="width:85.9%"><span>0.859</span></div></div></div>
+      <div class="bar-row"><div class="lab">25 + 25 clicks<small>50 pixels per image</small></div><div><div class="bar hi" style="width:88.1%"><span>0.881</span></div></div></div>
+      <div class="bar-row"><div class="lab">50 + 50 clicks</div><div><div class="bar" style="width:87.7%"><span>0.877</span></div></div></div>
+      <div class="bar-row"><div class="lab">Full masks<small>65,536 pixels per image</small></div><div><div class="bar ref" style="width:88.0%"><span>0.880</span></div></div></div>
+      <p class="delta"><b style="color:var(--text)">25 + 25 clicks match full supervision</b> with less than 0.08% of the pixels labelled. Below 5 + 5 clicks, performance drops quickly.</p>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Clicks (pos + neg)</th><th>Sampling</th><th>Dice</th><th>IoU</th><th>Acc</th><th>Sens</th><th>Spec</th></tr></thead>
+        <tbody>
+          <tr><td>1 + 1</td><td>Uniform</td><td>0.7202</td><td>0.5627</td><td>0.8407</td><td>0.7148</td><td>0.8914</td></tr>
+          <tr><td>5 + 5</td><td>Uniform</td><td>0.8345</td><td>0.7160</td><td>0.9040</td><td>0.8444</td><td>0.9279</td></tr>
+          <tr><td>10 + 10</td><td>Uniform</td><td>0.8592</td><td>0.7531</td><td>0.9216</td><td>0.8342</td><td>0.9567</td></tr>
+          <tr><td>10 + 10</td><td>Interior</td><td>0.8531</td><td>0.7438</td><td>0.9204</td><td>0.8058</td><td class="best">0.9665</td></tr>
+          <tr><td>25 + 25</td><td>Uniform</td><td class="best">0.8808</td><td class="best">0.7870</td><td>0.9301</td><td class="best">0.9003</td><td>0.9422</td></tr>
+          <tr><td>50 + 50</td><td>Uniform</td><td>0.8769</td><td>0.7807</td><td>0.9310</td><td>0.8568</td><td>0.9608</td></tr>
+          <tr class="ref"><td>Full masks</td><td>Full</td><td>0.8796</td><td>0.7851</td><td class="best">0.9316</td><td>0.8715</td><td>0.9558</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="fig-note">PH2, U-Net, test split. "Interior" keeps clicks away from the lesion border, like a careful human annotator; it gives slightly higher specificity but under-segments the edges, because the model never sees the border.</p>
+  </section>
+
+  <section>
+    <h2>6 · What I learned</h2>
+    <ul class="learn">
+      <li><b>Architecture beats loss tuning for thin structures.</b> Skip connections nearly doubled the vessel Dice, while changing the loss moved it by about 0.01.</li>
+      <li><b>Pick metrics that match the problem.</b> With heavy class imbalance, accuracy and specificity look great even for a useless model; Dice, IoU and sensitivity tell the real story.</li>
+      <li><b>Good labels don't have to be expensive.</b> Fifty clicks per image were enough to match full masks. For video, where labelling every frame costs even more, this idea matters a lot.</li>
+      <li><b>Next, I would try a Dice loss</b>, which optimises overlap directly and ignores the huge number of background pixels, and add data augmentation.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>7 · Known limitations</h2>
+    <ul class="limits">
+      <li>All results come from a single random seed, so differences of about 0.01 Dice or less should not be read as real.</li>
+      <li>The test sets are small: 30 PH2 images and 3 DRIVE images.</li>
+      <li>On DRIVE, metrics include the black area outside the field of view, which inflates accuracy and specificity.</li>
+      <li>The click experiments still select the best checkpoint with fully labelled validation masks, so they are not completely annotation-free.</li>
+    </ul>
+  </section>
+</main>
